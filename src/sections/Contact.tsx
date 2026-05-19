@@ -120,6 +120,7 @@ export default function Contact() {
   const [fields, setFields] = useState<FormFields>({ name: '', email: '', subject: '', message: '' })
   const [errors, setErrors] = useState<FormErrors>({})
   const [submitted, setSubmitted] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name, value } = e.target
@@ -129,14 +130,43 @@ export default function Contact() {
     }
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const errs = validate(fields)
     if (Object.keys(errs).length > 0) {
       setErrors(errs)
       return
     }
-    setSubmitted(true)
+
+    setIsSubmitting(true)
+
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          access_key: '3fd314e3-763c-41f7-90c0-9f88878473aa',
+          name: fields.name,
+          email: fields.email,
+          subject: fields.subject,
+          message: fields.message,
+        }),
+      })
+      const result = await response.json()
+      if (result.success) {
+        setSubmitted(true)
+      } else {
+        alert('Something went wrong. Please try again later.')
+      }
+    } catch (error) {
+      console.error(error)
+      alert('Something went wrong. Please try again later.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const containerVariants = {
@@ -345,12 +375,19 @@ export default function Contact() {
 
                 <motion.button
                   type="submit"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
-                  className="inline-flex items-center justify-center gap-3 rounded-full bg-[linear-gradient(135deg,#00d9ff,#a78bfa)] px-8 py-4 text-sm font-bold uppercase tracking-[0.2em] text-white shadow-[0_0_28px_rgba(0,217,255,0.45)] transition-all duration-300 hover:shadow-[0_0_48px_rgba(0,217,255,0.65)]"
+                  disabled={isSubmitting}
+                  whileHover={{ scale: isSubmitting ? 1 : 1.03 }}
+                  whileTap={{ scale: isSubmitting ? 1 : 0.97 }}
+                  className="inline-flex items-center justify-center gap-3 rounded-full bg-[linear-gradient(135deg,#00d9ff,#a78bfa)] px-8 py-4 text-sm font-bold uppercase tracking-[0.2em] text-white shadow-[0_0_28px_rgba(0,217,255,0.45)] transition-all duration-300 hover:shadow-[0_0_48px_rgba(0,217,255,0.65)] disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  <FiSend />
-                  Send Message
+                  {isSubmitting ? (
+                    'Sending...'
+                  ) : (
+                    <>
+                      <FiSend />
+                      Send Message
+                    </>
+                  )}
                 </motion.button>
               </form>
             )}
